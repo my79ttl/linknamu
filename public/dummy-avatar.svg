@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- 보여 주기용 더미 프로필 사진: 실제 사진으로 교체 예정 -->
+  <rect width="200" height="200" fill="#cbd5e1"/>
+  <circle cx="100" cy="80" r="38" fill="#f8fafc"/>
+  <path d="M30 200c0-42 31-70 70-70s70 28 70 70z" fill="#f8fafc"/>
+</svg>
