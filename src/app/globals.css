@@ -3,7 +3,16 @@
 @tailwind utilities;
 
 body {
-  @apply bg-stone-100 text-stone-800 transition-colors dark:bg-stone-900 dark:text-stone-100;
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Malgun Gothic", sans-serif;
+  @apply min-h-screen text-stone-800 antialiased dark:text-stone-100;
+  font-family: "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  /* 따뜻한 크림색 → 연한 살구색 */
+  background: linear-gradient(170deg, #fffaf3 0%, #fdeee2 55%, #fbe0cf 100%)
+    fixed;
+  word-break: keep-all;
+}
+
+.dark body {
+  background: linear-gradient(170deg, #1d1916 0%, #241d19 55%, #2c211b 100%)
+    fixed;
 }
