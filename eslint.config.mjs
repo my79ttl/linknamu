@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 05/ 는 별도 설정을 가진 독립 앱(할 일 관리)
+    "05/**",
   ]),
 ]);
 
