@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/board", label: "보드" },
+  { href: "/todos", label: "할 일" },
   { href: "/weeks", label: "주간 계획" },
   { href: "/goals", label: "1년 목표" },
 ];

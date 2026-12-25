@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { TodoForm } from "@/components/todo/TodoForm";
 import { TodoList } from "@/components/todo/TodoList";
 import { Loading } from "@/components/ui/Loading";
+import { CarryOver } from "@/components/week/CarryOver";
 import { WeekItem } from "@/components/week/WeekItem";
 import { listGoals } from "@/lib/repo/goals";
 import { listTodos } from "@/lib/repo/todos";
@@ -27,7 +28,7 @@ async function WeekDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
   const week = await orNotFound(getWeek(id));
-  // 할 일을 다른 주로 옮길 수 있도록 전체 주간 목록도 넘긴다
+  // 할 일을 다른 주로 옮길 수 있도록 전체 주간 목록과 (후보에 이름을 붙일) 목표 목록도 넘긴다
   const [goals, weeks, todos] = await Promise.all([listGoals(), listWeeks(), listTodos({ weekId: week.id })]);
 
   return (
@@ -44,6 +45,9 @@ async function WeekDetail({ params }: { params: Promise<{ id: string }> }) {
           emptyText="이 주에 연결된 할 일이 없습니다."
         />
       </section>
+
+      {/* PRD P1: 미완료 할 일을 다음 주간 계획으로 이월 */}
+      <CarryOver week={week} weeks={weeks} goals={goals} unfinished={todos.filter((t) => t.status !== "done").length} />
 
       <section className="card flex flex-col gap-3">
         <h2 className="font-semibold">할 일 추가</h2>

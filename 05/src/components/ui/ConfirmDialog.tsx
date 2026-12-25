@@ -6,12 +6,14 @@ interface Props {
   open: boolean;
   message: string;
   confirmLabel?: string;
+  /** danger: 삭제처럼 되돌릴 수 없는 동작 (기본), primary: 그 밖의 확인 */
+  tone?: "danger" | "primary";
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** 삭제 같은 되돌릴 수 없는 동작 전 확인 창 (PRD 4.1). 네이티브 <dialog>를 쓴다. */
-export function ConfirmDialog({ open, message, confirmLabel = "삭제", onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ open, message, confirmLabel = "삭제", tone = "danger", onConfirm, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function ConfirmDialog({ open, message, confirmLabel = "삭제", onConfir
         <button type="button" onClick={onCancel} className="btn-secondary">
           취소
         </button>
-        <button type="button" onClick={onConfirm} className="btn-danger">
+        <button type="button" onClick={onConfirm} className={tone === "danger" ? "btn-danger" : "btn-primary"}>
           {confirmLabel}
         </button>
       </div>

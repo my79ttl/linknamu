@@ -114,10 +114,12 @@ test("adding on the week page, and deleting, both update progress", async ({ pag
 });
 
 test("AC4 in the UI: a date outside the week shows the server message", async ({ page, request }) => {
-  await seedWeek(request);
+  const week = await seedWeek(request);
   await page.goto("/board?date=2026-12-22");
   const form = page.getByRole("form", { name: "할 일 추가" });
   await page.waitForLoadState("networkidle"); // 하이드레이션 전에 DOM을 바꾸면 React가 불일치 경고를 낸다
+  // 다른 테스트가 무작위로 만든 주가 이 날짜를 덮어 기본 선택을 가져갈 수 있으므로 직접 고른다
+  await form.getByLabel("주간 계획").selectOption({ label: `${week.title} (2026-12-21 ~ 2026-12-27)` });
   await form.evaluate((f: HTMLFormElement) => (f.noValidate = true)); // 브라우저 min/max 검사 우회
   await form.getByLabel("할 일", { exact: true }).fill(`범위밖-${uid()}`);
   await form.getByLabel("날짜").fill("2026-12-28");

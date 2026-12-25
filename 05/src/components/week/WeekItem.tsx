@@ -58,7 +58,15 @@ export function WeekItem({ week, goals, detail = false }: Props) {
           redirectTo={detail ? "/weeks" : undefined}
         />
       </div>
-      <ProgressBar progress={week.progress} done={week.doneCount} total={week.totalCount} />
+      {/* 이월해 나간 할 일도 이 주의 계획으로 센다 (계획 B4) */}
+      <ProgressBar
+        progress={week.progress}
+        detail={
+          week.carriedCount > 0
+            ? `완료 ${week.doneCount} / 계획 ${week.totalCount + week.carriedCount} (이월 ${week.carriedCount})`
+            : `${week.doneCount}/${week.totalCount}`
+        }
+      />
     </article>
   );
 }
