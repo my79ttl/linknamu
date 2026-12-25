@@ -61,3 +61,10 @@ export function yearOf(date: string): number {
   assertDate(date);
   return Number(date.slice(0, 4));
 }
+
+/** to − from (일). 같은 날이면 0 */
+export function diffDays(to: string, from: string): number {
+  assertDate(to);
+  assertDate(from);
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}

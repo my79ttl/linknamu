@@ -4,16 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { GoalForm } from "@/components/goal/GoalForm";
 import { ItemActions } from "@/components/ui/ItemActions";
-import type { YearGoal } from "@/lib/types";
+import { ProgressBar } from "@/components/week/ProgressBar";
+import type { YearGoalWithProgress } from "@/lib/types";
 
 interface Props {
-  goal: YearGoal;
-  weekCount: number;
+  goal: YearGoalWithProgress;
   /** 상세 화면에서는 제목을 링크로 만들지 않고, 삭제 후 목록으로 이동 */
   detail?: boolean;
 }
 
-export function GoalItem({ goal, weekCount, detail = false }: Props) {
+export function GoalItem({ goal, detail = false }: Props) {
   const [editing, setEditing] = useState(false);
 
   if (editing) {
@@ -33,18 +33,26 @@ export function GoalItem({ goal, weekCount, detail = false }: Props) {
   );
 
   return (
-    <article className="card flex items-start justify-between gap-3" aria-label={goal.title}>
-      <div className="flex flex-col gap-1">
-        {title}
-        <p className="text-sm text-zinc-500">
-          {goal.year}년 · 주간 계획 {weekCount}개
-        </p>
+    <article className="card flex flex-col gap-3" aria-label={goal.title}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          {title}
+          <p className="text-sm text-zinc-500">
+            {goal.year}년 · 주간 계획 {goal.weekCount}개
+          </p>
+        </div>
+        <ItemActions
+          deletePath={`/api/goals/${goal.id}`}
+          confirmMessage={`"${goal.title}" 목표를 삭제할까요?`}
+          onEdit={() => setEditing(true)}
+          redirectTo={detail ? "/goals" : undefined}
+        />
       </div>
-      <ItemActions
-        deletePath={`/api/goals/${goal.id}`}
-        confirmMessage={`"${goal.title}" 목표를 삭제할까요?`}
-        onEdit={() => setEditing(true)}
-        redirectTo={detail ? "/goals" : undefined}
+      {/* PRD P1: 연결된 모든 주의 완료 수 합 ÷ 할 일 수 합 (계획 B1–B2) */}
+      <ProgressBar
+        progress={goal.progress}
+        label="목표 진행률"
+        detail={`완료 ${goal.doneCount} / 전체 ${goal.totalCount}`}
       />
     </article>
   );

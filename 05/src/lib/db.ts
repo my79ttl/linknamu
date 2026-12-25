@@ -28,6 +28,10 @@ export interface TodoDoc {
   date: string;
   weeklyPlanId: ObjectId;
   status: Status;
+  /** 보드 한 칸(날짜 + 상태) 안의 순서. P1 이전 문서에는 없다 (계획 B10) */
+  order?: number;
+  /** 이월해 떠나온 주간 계획 id들, 이월한 순서대로 (계획 B4). 5단계 이전 문서와 이월한 적 없는 문서에는 없다 */
+  carriedFromWeekIds?: ObjectId[];
   statusChangedAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -51,6 +55,8 @@ async function connect(): Promise<{ client: MongoClient; db: Db }> {
   await Promise.all([
     db.collection("todos").createIndex({ date: 1 }),
     db.collection("todos").createIndex({ weeklyPlanId: 1, status: 1 }),
+    db.collection("todos").createIndex({ date: 1, status: 1, order: 1 }),
+    db.collection("todos").createIndex({ carriedFromWeekIds: 1 }),
     db.collection("weeklyPlans").createIndex({ yearGoalId: 1 }),
   ]);
   return { client, db };

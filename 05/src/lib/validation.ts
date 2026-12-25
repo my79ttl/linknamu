@@ -45,12 +45,34 @@ export const todoCreateSchema = z.object({
 export const todoUpdateSchema = nonEmpty(todoCreateSchema.extend({ status: statusSchema }).partial());
 export const todoStatusSchema = z.object({ status: statusSchema });
 
+/** 보드에서 놓은 뒤 대상 컬럼의 전체 순서 (계획 B9) */
+export const todoMoveSchema = z.object({
+  status: statusSchema,
+  orderedIds: z
+    .array(objectId)
+    .min(1, "orderedIds가 비어 있습니다.")
+    .max(500, "orderedIds가 너무 깁니다.")
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, "orderedIds에 중복된 id가 있습니다."),
+});
+
+export const carryOverSchema = z.object({ targetWeekId: objectId });
+
+/** 이월 실행 취소: 이월 응답의 items를 그대로 돌려보낸다 (계획 B14) */
+export const carryOverUndoSchema = z.object({
+  targetWeekId: objectId,
+  items: z
+    .array(z.object({ id: objectId, date: dateString, order: z.number().nullable() }))
+    .max(500, "items가 너무 깁니다."),
+});
+
 export type YearGoalCreateInput = z.infer<typeof yearGoalCreateSchema>;
 export type YearGoalUpdateInput = z.infer<typeof yearGoalUpdateSchema>;
 export type WeeklyPlanCreateInput = z.infer<typeof weeklyPlanCreateSchema>;
 export type WeeklyPlanUpdateInput = z.infer<typeof weeklyPlanUpdateSchema>;
 export type TodoCreateInput = z.infer<typeof todoCreateSchema>;
 export type TodoUpdateInput = z.infer<typeof todoUpdateSchema>;
+export type TodoMoveInput = z.infer<typeof todoMoveSchema>;
+export type CarryOverUndoInput = z.infer<typeof carryOverUndoSchema>;
 
 // ---------- 항목 사이 규칙 (오류 메시지 또는 null) ----------
 

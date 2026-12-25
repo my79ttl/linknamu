@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatDateKo, isValidDateString, localToday, isWithin, weekdayOf, weekEndDate, yearOf } from "@/lib/domain/dates";
+import { addDays, diffDays, formatDateKo, isValidDateString, localToday, isWithin, weekdayOf, weekEndDate, yearOf } from "@/lib/domain/dates";
 
 describe("isValidDateString", () => {
   it.each(["2026-12-21", "2024-02-29", "2027-01-01"])("accepts %s", (d) => {
@@ -85,5 +85,19 @@ describe("formatDateKo / localToday", () => {
 
   it("uses local calendar fields", () => {
     expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
+
+describe("diffDays", () => {
+  it("counts days between dates, across months and years", () => {
+    expect(diffDays("2026-12-21", "2026-12-21")).toBe(0);
+    expect(diffDays("2026-12-23", "2026-12-21")).toBe(2);
+    expect(diffDays("2027-01-03", "2026-12-28")).toBe(6);
+    expect(diffDays("2026-12-21", "2026-12-23")).toBe(-2);
+    expect(diffDays("2024-03-01", "2024-02-28")).toBe(2); // 윤년
+  });
+
+  it("rejects invalid dates", () => {
+    expect(() => diffDays("2026-13-01", "2026-12-21")).toThrow(RangeError);
   });
 });

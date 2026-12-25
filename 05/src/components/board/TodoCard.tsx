@@ -1,6 +1,6 @@
 "use client";
 
-import { useDraggable } from "@dnd-kit/core";
+import { useSortable } from "@dnd-kit/sortable";
 import type { Todo, WeeklyPlan } from "@/lib/types";
 
 interface CardBodyProps {
@@ -27,13 +27,22 @@ interface Props extends CardBodyProps {
 }
 
 export function TodoCard({ todo, week, saving }: Props) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: todo.id, disabled: saving });
+  const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
+    id: todo.id,
+    disabled: saving,
+  });
+  // 같은 컬럼 안에서 끄는 동안 다른 카드가 비켜 서는 움직임
+  const style = {
+    transform: transform ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)` : undefined,
+    transition,
+  };
 
   // dnd-kit이 끄는 요소에 role="button"을 붙이므로, <li>의 목록 항목 역할을 지키려고 안쪽 <div>를 끌게 한다.
   return (
     <li>
       <div
         ref={setNodeRef}
+        style={style}
         {...listeners}
         {...attributes}
         aria-label={todo.title}

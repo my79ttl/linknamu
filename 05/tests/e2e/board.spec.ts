@@ -64,7 +64,7 @@ test("AC8: dragging todo → done saves immediately and survives reload", async 
 
 test("AC9: when saving fails, the card returns to its column and an error is shown", async ({ page, request }) => {
   const { title, todo, date } = await seed(request);
-  await page.route("**/api/todos/*/status", (route) =>
+  await page.route("**/api/todos/*/move", (route) =>
     route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "서버 오류가 발생했습니다." }) }),
   );
   await openBoard(page, date);
@@ -83,7 +83,7 @@ test("AC9: when saving fails, the card returns to its column and an error is sho
 test("dropping in the same column sends no request", async ({ page, request }) => {
   const { title, date } = await seed(request);
   let calls = 0;
-  await page.route("**/api/todos/*/status", (route) => {
+  await page.route("**/api/todos/*/move", (route) => {
     calls++;
     return route.continue();
   });
@@ -133,17 +133,22 @@ test("AC12: all three columns are reachable without horizontal scrolling", async
 test("a slow save keeps its card in place while another card's save refreshes the board", async ({ page, request }) => {
   const { title: slow, todo: slowTodo, week, date } = await seed(request);
   const fast = `빠름-${uid()}`;
-  await request.post("/api/todos", { data: { title: fast, date, weeklyPlanId: week.id } });
+  const fastTodo = await (await request.post("/api/todos", { data: { title: fast, date, weeklyPlanId: week.id } })).json();
 
-  // slow 카드의 저장 응답만 1.5초 늦춘다
-  await page.route(`**/api/todos/${slowTodo.id}/status`, async (route) => {
+  // 저장은 놓은 순서대로 하나씩 간다 (P1). fast를 먼저 놓고 그 저장을 잠깐 늦춰,
+  // fast 저장 뒤 새로고침이 slow 저장 중에 도착하게 만든다.
+  await page.route(`**/api/todos/${fastTodo.id}/move`, async (route) => {
+    await new Promise((r) => setTimeout(r, 400));
+    await route.continue();
+  });
+  await page.route(`**/api/todos/${slowTodo.id}/move`, async (route) => {
     await new Promise((r) => setTimeout(r, 1500));
     await route.continue();
   });
   await openBoard(page, date);
 
-  await drag(page, page.getByRole("button", { name: slow }), column(page, "완료"));
   await drag(page, page.getByRole("button", { name: fast }), column(page, "진행 중"));
+  await drag(page, page.getByRole("button", { name: slow }), column(page, "완료"));
 
   // fast 저장이 끝나 보드가 새로 그려진 뒤에도 slow는 (아직 저장 중이지만) 완료 컬럼에 남아 있어야 한다
   await expect(column(page, "진행 중").getByRole("button", { name: fast })).toHaveAttribute("aria-busy", "false");

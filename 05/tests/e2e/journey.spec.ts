@@ -86,7 +86,7 @@ test("unknown ids show the Korean not-found page", async ({ page }) => {
 
 test("AC12: no horizontal scrolling on any page", async ({ page }) => {
   const width = page.viewportSize()!.width;
-  for (const path of ["/board?date=2026-12-22", "/board?date=2026-12-22&view=list", "/weeks", "/goals"]) {
+  for (const path of ["/board?date=2026-12-22", "/board?date=2026-12-22&view=list", "/todos", "/weeks", "/goals"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);

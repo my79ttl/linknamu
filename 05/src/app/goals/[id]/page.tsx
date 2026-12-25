@@ -30,7 +30,7 @@ async function GoalDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <GoalItem goal={goal} weekCount={weeks.length} detail />
+      <GoalItem goal={goal} detail />
 
       {/* PRD 3절 7번: 1년 목표 화면에서 연결된 주간 계획 확인 */}
       <section className="flex flex-col gap-3" aria-label="연결된 주간 계획">
