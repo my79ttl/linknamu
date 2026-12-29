@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "migrate:user-id": "node --env-file=.env.local scripts/migrate-user-id.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

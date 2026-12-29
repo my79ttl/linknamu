@@ -5,6 +5,7 @@ import { WeekForm } from "@/components/week/WeekForm";
 import { WeekItem } from "@/components/week/WeekItem";
 import { listGoals } from "@/lib/repo/goals";
 import { listWeeks } from "@/lib/repo/weeks";
+import { requirePageUser } from "@/lib/server/pages";
 
 export const metadata = { title: "주간 계획 · 할 일 관리" };
 
@@ -21,6 +22,7 @@ export default function WeeksPage() {
 
 async function WeeksContent() {
   await connection();
+  await requirePageUser();
   const [goals, weeks] = await Promise.all([listGoals(), listWeeks()]);
 
   return (

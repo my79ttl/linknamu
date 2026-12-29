@@ -4,6 +4,7 @@ import { GoalForm } from "@/components/goal/GoalForm";
 import { GoalItem } from "@/components/goal/GoalItem";
 import { Loading } from "@/components/ui/Loading";
 import { listGoals } from "@/lib/repo/goals";
+import { requirePageUser } from "@/lib/server/pages";
 
 export const metadata = { title: "1년 목표 · 할 일 관리" };
 
@@ -20,6 +21,7 @@ export default function GoalsPage() {
 
 async function GoalsContent() {
   await connection(); // DB를 매 요청마다 읽는다
+  await requirePageUser();
   const goals = await listGoals();
 
   return (

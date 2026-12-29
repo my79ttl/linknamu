@@ -9,7 +9,7 @@ import { WeekItem } from "@/components/week/WeekItem";
 import { listGoals } from "@/lib/repo/goals";
 import { listTodos } from "@/lib/repo/todos";
 import { getWeek, listWeeks } from "@/lib/repo/weeks";
-import { orNotFound } from "@/lib/server/pages";
+import { orNotFound, requirePageUser } from "@/lib/server/pages";
 
 export default function WeekDetailPage({ params }: PageProps<"/weeks/[id]">) {
   return (
@@ -27,6 +27,7 @@ export default function WeekDetailPage({ params }: PageProps<"/weeks/[id]">) {
 async function WeekDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
+  await requirePageUser();
   const week = await orNotFound(getWeek(id));
   // 할 일을 다른 주로 옮길 수 있도록 전체 주간 목록과 (후보에 이름을 붙일) 목표 목록도 넘긴다
   const [goals, weeks, todos] = await Promise.all([listGoals(), listWeeks(), listTodos({ weekId: week.id })]);

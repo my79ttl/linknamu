@@ -1,7 +1,12 @@
-import { MongoClient, type Collection, type Db, type ObjectId } from "mongodb";
+import type { ObjectId } from "mongodb";
+import { requireUser } from "@/lib/auth/session";
+import { getDb } from "@/lib/mongo";
 import type { Status } from "@/lib/types";
+import { UserCollection } from "@/lib/userCollection";
 
-// ---------- DB 문서 형태 ----------
+export { closeDb, getDb } from "@/lib/mongo";
+
+// ---------- DB 문서 형태 (user_id는 UserCollection이 넣고 거른다) ----------
 
 export interface YearGoalDoc {
   _id: ObjectId;
@@ -37,58 +42,22 @@ export interface TodoDoc {
   updatedAt: Date;
 }
 
-// ---------- 연결 ----------
+// ---------- 컬렉션 ----------
 
-// 개발 모드의 HMR이나 서버리스 환경에서 연결이 계속 늘어나지 않도록
-// 연결 Promise를 전역에 한 번만 만들어 재사용한다.
-const globalForMongo = globalThis as unknown as {
-  _mongoDbPromise?: Promise<{ client: MongoClient; db: Db }>;
-};
-
-async function connect(): Promise<{ client: MongoClient; db: Db }> {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error("MONGODB_URI 환경 변수가 없습니다. .env.local을 확인하세요.");
-  }
-  const client = await new MongoClient(uri).connect();
-  const db = client.db(process.env.MONGODB_DB ?? "todo-app");
-  await Promise.all([
-    db.collection("todos").createIndex({ date: 1 }),
-    db.collection("todos").createIndex({ weeklyPlanId: 1, status: 1 }),
-    db.collection("todos").createIndex({ date: 1, status: 1, order: 1 }),
-    db.collection("todos").createIndex({ carriedFromWeekIds: 1 }),
-    db.collection("weeklyPlans").createIndex({ yearGoalId: 1 }),
-  ]);
-  return { client, db };
-}
-
-export async function getDb(): Promise<Db> {
-  if (!globalForMongo._mongoDbPromise) {
-    globalForMongo._mongoDbPromise = connect().catch((err) => {
-      // 실패한 연결을 캐시하지 않아 다음 요청에서 다시 시도한다.
-      globalForMongo._mongoDbPromise = undefined;
-      throw err;
-    });
-  }
-  return (await globalForMongo._mongoDbPromise).db;
-}
-
-/** 테스트 정리용 */
-export async function closeDb(): Promise<void> {
-  const pending = globalForMongo._mongoDbPromise;
-  globalForMongo._mongoDbPromise = undefined;
-  if (pending) await (await pending).client.close();
-}
-
+/**
+ * 로그인한 사용자의 데이터만 보이는 컬렉션들. 로그인하지 않았으면 401을 던진다.
+ * 저장소(lib/repo)는 이 함수로만 DB를 쓰므로 사용자 구분을 따로 신경 쓰지 않아도 된다.
+ */
 export async function collections(): Promise<{
-  goals: Collection<YearGoalDoc>;
-  weeks: Collection<WeeklyPlanDoc>;
-  todos: Collection<TodoDoc>;
+  goals: UserCollection<YearGoalDoc>;
+  weeks: UserCollection<WeeklyPlanDoc>;
+  todos: UserCollection<TodoDoc>;
 }> {
+  const { _id: userId } = await requireUser();
   const db = await getDb();
   return {
-    goals: db.collection<YearGoalDoc>("yearGoals"),
-    weeks: db.collection<WeeklyPlanDoc>("weeklyPlans"),
-    todos: db.collection<TodoDoc>("todos"),
+    goals: new UserCollection(db.collection("yearGoals"), userId),
+    weeks: new UserCollection(db.collection("weeklyPlans"), userId),
+    todos: new UserCollection(db.collection("todos"), userId),
   };
 }

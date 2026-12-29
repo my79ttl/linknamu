@@ -1,9 +1,11 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { NextRequest } from "next/server";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { signIn } from "@/lib/auth/session";
 import { closeDb, getDb } from "@/lib/db";
+import { cookieJar } from "./cookieJar";
 
-/** 테스트 파일마다 메모리 MongoDB를 띄우고, 테스트마다 데이터를 비운다. */
+/** 테스트 파일마다 메모리 MongoDB를 띄우고, 테스트마다 데이터를 비운다. 각 테스트는 tester로 로그인한 상태에서 시작한다. */
 export function setupMemoryDb(): void {
   let mongod: MongoMemoryServer;
 
@@ -14,15 +16,25 @@ export function setupMemoryDb(): void {
     process.env.MONGODB_DB = "test";
   }, 180_000); // 첫 실행 때 mongod 바이너리를 내려받는다
 
+  beforeEach(() => signInAs("tester"));
+
   afterEach(async () => {
     const db = await getDb();
-    await Promise.all(["yearGoals", "weeklyPlans", "todos"].map((c) => db.collection(c).deleteMany({})));
+    await Promise.all(["yearGoals", "weeklyPlans", "todos", "users", "sessions"].map((c) => db.collection(c).deleteMany({})));
   });
 
   afterAll(async () => {
     await closeDb();
     await mongod?.stop();
   });
+}
+
+let nextGitHubId = 1;
+
+/** 새 사용자를 만들고 새 브라우저에서 로그인한 상태로 바꾼다. 이전 사용자의 세션은 DB에 남는다. */
+export async function signInAs(username: string): Promise<void> {
+  cookieJar.clear();
+  await signIn({ github_id: nextGitHubId++, username, avatar_url: `https://example.com/${username}.png` });
 }
 
 export function req(method: string, path: string, body?: unknown): NextRequest {

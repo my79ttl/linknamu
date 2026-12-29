@@ -11,6 +11,7 @@ import { Loading } from "@/components/ui/Loading";
 import { isValidDateString, isWithin } from "@/lib/domain/dates";
 import { listTodos } from "@/lib/repo/todos";
 import { listWeeks } from "@/lib/repo/weeks";
+import { requirePageUser } from "@/lib/server/pages";
 
 export const metadata = { title: "보드 · 할 일 관리" };
 
@@ -28,6 +29,7 @@ async function BoardContent({ searchParams }: { searchParams: Promise<Record<str
   const view = viewParam === "list" ? "list" : "board";
 
   await connection();
+  await requirePageUser();
   const [todos, weeks] = await Promise.all([listTodos({ date }), listWeeks()]);
   const hasWeek = weeks.some((w) => isWithin(date, w.startDate, w.endDate));
 

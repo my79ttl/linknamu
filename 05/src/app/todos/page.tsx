@@ -6,6 +6,7 @@ import { Loading } from "@/components/ui/Loading";
 import { listGoals } from "@/lib/repo/goals";
 import { listTodos } from "@/lib/repo/todos";
 import { listWeeks } from "@/lib/repo/weeks";
+import { requirePageUser } from "@/lib/server/pages";
 import { STATUSES, type Status } from "@/lib/types";
 
 export const metadata = { title: "모든 할 일 · 할 일 관리" };
@@ -35,6 +36,7 @@ async function TodosContent({ searchParams }: { searchParams: Promise<Record<str
   };
 
   await connection();
+  await requirePageUser();
   const [goals, weeks, todos] = await Promise.all([listGoals(), listWeeks(), listTodos(filter)]);
 
   return (

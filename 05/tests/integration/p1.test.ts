@@ -521,8 +521,10 @@ describe("board order", () => {
     const { week } = await seed();
     const db = await getDb();
     const base = Date.UTC(2026, 11, 20);
+    const owner = (await db.collection("weeklyPlans").findOne({ _id: new ObjectId(week.id) }))!.user_id;
     const legacy = ["옛1", "옛2"].map((title, i) => ({
       _id: new ObjectId(),
+      user_id: owner,
       title,
       date: "2026-12-24",
       weeklyPlanId: new ObjectId(week.id),
