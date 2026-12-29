@@ -61,7 +61,7 @@ tests/
 | GET, POST | `/api/goals` | 진행률(`progress`)·완료/전체 수(`doneCount`, `totalCount`)·주간 수(`weekCount`) 포함 목록 / 생성 |
 | GET, PATCH, DELETE | `/api/goals/[id]` | 주간 계획이 연결돼 있으면 삭제 409 |
 | GET, POST | `/api/weeks?goalId=` | 진행률·이월 수(`carriedCount`) 포함 목록 / 생성 (종료일은 서버가 계산) |
-| GET, PATCH, DELETE | `/api/weeks/[id]` | 할 일이 연결돼 있으면 삭제 409, 기간을 옮겨 할 일이 밖에 남으면 422 |
+| GET, PATCH, DELETE | `/api/weeks/[id]` | 시작일을 바꾸면 연결된 할 일 날짜도 같은 간격만큼 이동. 할 일이 있으면 `DELETE ?moveTo=<주간 계획 id>`로 옮긴 뒤 삭제, `moveTo`가 없으면 409 |
 | POST | `/api/weeks/[id]/carry-over` | `{ targetWeekId }` → `{ moved, items }`. 미완료(todo, doing)를 옮기고 원래 주 id를 `carriedFromWeekIds`에 기록, 날짜는 주 시작일로부터의 간격 유지. `items`는 되돌리기용 이전 값. 같은 주·없는 대상 422 |
 | POST | `/api/weeks/[id]/carry-over/undo` | `{ targetWeekId, items }` → `{ restored }`. 아직 대상 주에 있고 마지막 이월 기록이 이 주인 할 일만 되돌림. 날짜가 이 주 기간 밖이면 422 |
 | GET, POST | `/api/todos?date=&weekId=&goalId=&status=` | 목록(하나 이상 필수, AND) / 생성 (상태 기본값 `todo`) |

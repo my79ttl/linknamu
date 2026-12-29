@@ -120,21 +120,67 @@ describe("/api/weeks", () => {
     expect(r.body.map((w) => w.id)).toEqual([weekA.id]);
   });
 
-  it("blocks moving the range when todos would fall outside (422)", async () => {
+  it("moving the range shifts every linked todo by the same offset", async () => {
     const goal = await makeGoal();
     const week = await makeWeek(goal.id, "2026-12-21");
-    const todo = await makeTodo(week.id, "2026-12-21");
+    const other = await makeWeek(goal.id, "2026-12-21");
+    const a = await makeTodo(week.id, "2026-12-21", "A");
+    const b = await makeTodo(week.id, "2026-12-27", "B");
+    const untouched = await makeTodo(other.id, "2026-12-22", "C");
+    await setStatus(b.id, "done");
 
-    const bad = await read(await weekItem.PATCH(req("PATCH", "/", { startDate: "2026-12-22" }), ctx(week.id)));
-    expect(bad.status).toBe(422);
-    expect(bad.body.details).toEqual({ todoIds: [todo.id] });
-
-    const ok = await read(await weekItem.PATCH(req("PATCH", "/", { startDate: "2026-12-15" }), ctx(week.id)));
+    const ok = await read(await weekItem.PATCH(req("PATCH", "/", { startDate: "2026-12-28" }), ctx(week.id)));
     expect(ok.status).toBe(200);
-    expect(ok.body).toMatchObject({ startDate: "2026-12-15", endDate: "2026-12-21" });
+    expect(ok.body).toMatchObject({ startDate: "2026-12-28", endDate: "2027-01-03", totalCount: 2, doneCount: 1 });
+    expect((await todosOfWeek(week.id)).body).toMatchObject([
+      { id: a.id, date: "2026-12-28", status: "todo" },
+      { id: b.id, date: "2027-01-03", status: "done" },
+    ]);
+    expect((await todosOfWeek(other.id)).body).toMatchObject([{ id: untouched.id, date: "2026-12-22" }]);
   });
 
-  it("AC5: refuses to delete a week with todos (409)", async () => {
+  it("a rejected range change leaves todos alone; a title change keeps dates", async () => {
+    const goal = await makeGoal(2026);
+    const week = await makeWeek(goal.id, "2026-12-21");
+    await makeTodo(week.id, "2026-12-23");
+    const patch = (body: object) => weekItem.PATCH(req("PATCH", "/", body), ctx(week.id));
+
+    expect((await patch({ startDate: "2027-01-04" })).status).toBe(422);
+    expect((await patch({ title: "새 제목", startDate: "2026-12-21" })).status).toBe(200);
+    expect((await todosOfWeek(week.id)).body).toMatchObject([{ date: "2026-12-23" }]);
+  });
+
+  it("DELETE ?moveTo= moves every todo to that week, then deletes", async () => {
+    const goal = await makeGoal();
+    const week = await makeWeek(goal.id, "2026-12-21");
+    const target = await makeWeek(goal.id, "2026-12-07"); // 앞선 주도 고를 수 있다
+    const a = await makeTodo(week.id, "2026-12-22", "A");
+    const b = await makeTodo(week.id, "2026-12-27", "B");
+    await setStatus(b.id, "done");
+
+    const res = await weekItem.DELETE(req("DELETE", `/?moveTo=${target.id}`), ctx(week.id));
+    expect(res.status).toBe(204);
+    expect((await getWeek(week.id)).status).toBe(404);
+    expect((await getWeek(target.id)).body).toMatchObject({ totalCount: 2, doneCount: 1 });
+    expect((await todosOfWeek(target.id)).body).toMatchObject([
+      { id: a.id, date: "2026-12-08", status: "todo" },
+      { id: b.id, date: "2026-12-13", status: "done" },
+    ]);
+  });
+
+  it("DELETE with a bad moveTo changes nothing (400 malformed, 422 self or unknown)", async () => {
+    const goal = await makeGoal();
+    const week = await makeWeek(goal.id);
+    await makeTodo(week.id);
+    const del = async (moveTo: string) =>
+      (await weekItem.DELETE(req("DELETE", `/?moveTo=${moveTo}`), ctx(week.id))).status;
+    expect(await del("x")).toBe(400);
+    expect(await del(week.id)).toBe(422);
+    expect(await del(MISSING_ID)).toBe(422);
+    expect((await getWeek(week.id)).body.totalCount).toBe(1);
+  });
+
+  it("AC5: refuses to delete a week with todos when moveTo is missing (409)", async () => {
     const goal = await makeGoal();
     const week = await makeWeek(goal.id);
     const todo = await makeTodo(week.id);

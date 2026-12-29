@@ -33,7 +33,7 @@ async function WeekDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <WeekItem week={week} goals={goals} detail />
+      <WeekItem week={week} goals={goals} weeks={weeks} detail />
 
       <section className="flex flex-col gap-2" aria-label="이 주의 할 일">
         <h2 className="text-lg font-semibold">이 주의 할 일</h2>

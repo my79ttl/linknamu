@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   checkTodoDateInWeek,
   checkWeekInGoalYear,
-  findTodosOutsideWeek,
   todoCreateSchema,
   todoStatusSchema,
   todoUpdateSchema,
@@ -105,12 +104,5 @@ describe("cross-entity rules", () => {
   it("week start year must match the goal year (전제 A6)", () => {
     expect(checkWeekInGoalYear("2026-12-28", 2026)).toBeNull(); // 끝은 2027년이어도 됨
     expect(checkWeekInGoalYear("2027-01-04", 2026)).not.toBeNull();
-  });
-
-  it("finds todos left outside a changed week range", () => {
-    const todos = [{ date: "2026-12-21" }, { date: "2026-12-27" }, { date: "2026-12-28" }];
-    // 기간을 12-22 ~ 12-28 로 옮기면 12-21 할 일만 벗어난다
-    expect(findTodosOutsideWeek(todos, "2026-12-22")).toEqual([{ date: "2026-12-21" }]);
-    expect(findTodosOutsideWeek(todos, "2026-12-21")).toEqual([{ date: "2026-12-28" }]);
   });
 });

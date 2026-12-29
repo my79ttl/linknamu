@@ -5,7 +5,7 @@ import { GoalItem } from "@/components/goal/GoalItem";
 import { Loading } from "@/components/ui/Loading";
 import { WeekForm } from "@/components/week/WeekForm";
 import { WeekItem } from "@/components/week/WeekItem";
-import { getGoal } from "@/lib/repo/goals";
+import { getGoal, listGoals } from "@/lib/repo/goals";
 import { listWeeks } from "@/lib/repo/weeks";
 import { orNotFound } from "@/lib/server/pages";
 
@@ -26,7 +26,9 @@ async function GoalDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connection();
   const goal = await orNotFound(getGoal(id));
-  const weeks = await listWeeks({ goalId: goal.id });
+  // 주간 계획을 수정·삭제할 때 다른 목표나 주를 고를 수 있도록 전체 목록도 넘긴다
+  const [goals, allWeeks] = await Promise.all([listGoals(), listWeeks()]);
+  const weeks = allWeeks.filter((w) => w.yearGoalId === goal.id);
 
   return (
     <>
@@ -38,7 +40,7 @@ async function GoalDetail({ params }: { params: Promise<{ id: string }> }) {
         {weeks.length === 0 ? (
           <p className="empty">이 목표에 연결된 주간 계획이 없습니다.</p>
         ) : (
-          weeks.map((w) => <WeekItem key={w.id} week={w} goals={[goal]} />)
+          weeks.map((w) => <WeekItem key={w.id} week={w} goals={goals} weeks={allWeeks} />)
         )}
       </section>
 

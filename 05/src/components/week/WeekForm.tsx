@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { addDays, isValidDateString } from "@/lib/domain/dates";
 import { api, errorMessage } from "@/lib/client/api";
-import type { WeeklyPlan, YearGoal } from "@/lib/types";
+import type { WeeklyPlanWithProgress, YearGoal } from "@/lib/types";
 
 interface Props {
   goals: YearGoal[];
   /** 있으면 수정, 없으면 생성 */
-  week?: WeeklyPlan;
+  week?: WeeklyPlanWithProgress;
   /** 목표 상세 화면처럼 목표가 정해진 경우 */
   fixedGoalId?: string;
   onDone?: () => void;
@@ -87,6 +87,9 @@ export function WeekForm({ goals, week, fixedGoalId, onDone }: Props) {
       <p className="text-xs text-zinc-500" aria-live="polite">
         {endDate ? `기간: ${startDate} ~ ${endDate} (7일)` : "시작일을 고르면 종료일이 자동으로 정해집니다."}
       </p>
+      {week && week.totalCount > 0 && endDate && startDate !== week.startDate && (
+        <p className="text-xs text-zinc-500">연결된 할 일 {week.totalCount}개의 날짜도 같은 간격만큼 옮겨집니다.</p>
+      )}
       {error && (
         <p role="alert" className="error-text">
           {error}

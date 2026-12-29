@@ -451,3 +451,48 @@ test("saves go one at a time; when one fails, the moves queued behind it are dro
   await expect(column(page, "할 일").getByRole("button", { name: q })).toHaveAttribute("aria-busy", "false");
   expect(sent).toEqual([todos[0].id]); // Q의 요청은 보내지 않았다
 });
+
+// ---------- 할 일이 있는 주간 계획 수정·삭제 ----------
+
+test("changing the start date of a week with todos moves the todos too", async ({ page, request }) => {
+  const goal = await seedGoal(request);
+  const week = await seedWeek(request, goal.id, "2026-06-01");
+  const todo = await seedTodo(request, week.id, "2026-06-03");
+
+  await page.goto(`/weeks/${week.id}`);
+  const card = page.getByRole("article", { name: week.title });
+  await card.getByRole("button", { name: "수정" }).click();
+  const form = page.getByRole("form", { name: "주간 계획 수정" });
+  await form.getByLabel("시작일").fill("2026-06-08");
+  await expect(form).toContainText("연결된 할 일 1개의 날짜도");
+  await form.getByRole("button", { name: "저장" }).click();
+
+  await expect(card).toContainText("2026-06-08 ~ 2026-06-14");
+  const moved = await (await request.get(`/api/todos/${todo.id}`)).json();
+  expect(moved.date).toBe("2026-06-10");
+});
+
+for (const where of ["weeks", "week detail", "goal detail"] as const) {
+  test(`deleting a week with todos moves them to the chosen week (${where})`, async ({ page, request }) => {
+    const goal = await seedGoal(request);
+    const otherGoal = await seedGoal(request);
+    const week = await seedWeek(request, goal.id, "2026-06-01");
+    const other = await seedWeek(request, otherGoal.id, "2026-06-15");
+    const todo = await seedTodo(request, week.id, "2026-06-03");
+
+    await page.goto({ weeks: "/weeks", "week detail": `/weeks/${week.id}`, "goal detail": `/goals/${goal.id}` }[where]);
+    const card = page.getByRole("article", { name: week.title });
+    await card.getByRole("button", { name: "삭제" }).click();
+    const dialog = page.getByRole("dialog");
+    // 같은 목표의 다음 주가 없으므로 직접 골라야 한다
+    await expect(dialog.getByRole("button", { name: "삭제" })).toBeDisabled();
+    await dialog.getByLabel("할 일을 옮길 주간 계획").selectOption(other.id);
+    await expect(dialog).toContainText(`'${otherGoal.title}' 목표로 옮겨집니다`);
+    await dialog.getByRole("button", { name: "삭제" }).click();
+
+    await expect(card).toHaveCount(0);
+    expect((await request.get(`/api/weeks/${week.id}`)).status()).toBe(404);
+    const moved = await (await request.get(`/api/todos/${todo.id}`)).json();
+    expect(moved).toMatchObject({ weeklyPlanId: other.id, date: "2026-06-17" });
+  });
+}

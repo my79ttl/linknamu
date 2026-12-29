@@ -9,7 +9,6 @@ import {
   checkTodoDateInWeek,
   checkWeekInGoalYear,
   type CarryOverUndoInput,
-  findTodosOutsideWeek,
   type WeeklyPlanCreateInput,
   type WeeklyPlanUpdateInput,
 } from "@/lib/validation";
@@ -127,7 +126,7 @@ export async function createWeek(input: WeeklyPlanCreateInput): Promise<WeeklyPl
 
 export async function updateWeek(id: string, input: WeeklyPlanUpdateInput): Promise<WeeklyPlanWithProgress> {
   const _id = parseId(id);
-  const { weeks, todos } = await collections();
+  const { weeks } = await collections();
   const current = _id && (await weeks.findOne({ _id }));
   if (!current) throw notFound(WHAT);
 
@@ -138,30 +137,66 @@ export async function updateWeek(id: string, input: WeeklyPlanUpdateInput): Prom
     await assertGoalAccepts(yearGoalId, startDate);
   }
 
-  // 기간을 옮기면 이미 연결된 할 일이 새 기간 밖에 남을 수 있다.
-  if (startDate !== current.startDate) {
-    const linked = await todos.find({ weeklyPlanId: current._id }, { projection: { date: 1 } }).toArray();
-    const outside = findTodosOutsideWeek(linked, startDate);
-    if (outside.length > 0) {
-      throw unprocessable(`새 기간 밖에 있는 할 일이 ${outside.length}개 있어 기간을 바꿀 수 없습니다.`, {
-        todoIds: outside.map((t) => t._id.toHexString()),
-      });
-    }
-  }
-
   const set: Partial<WeeklyPlanDoc> = { startDate, endDate: weekEndDate(startDate), yearGoalId, updatedAt: new Date() };
   if (input.title !== undefined) set.title = input.title;
 
-  const doc = await weeks.findOneAndUpdate({ _id: current._id }, { $set: set }, { returnDocument: "after" });
-  if (!doc) throw notFound(WHAT);
+  // startDate 조건: 같은 요청이 겹쳐도 아래에서 할 일 날짜를 두 번 옮기지 않게 한다.
+  const doc = await weeks.findOneAndUpdate(
+    { _id: current._id, startDate: current.startDate },
+    { $set: set },
+    { returnDocument: "after" },
+  );
+  if (!doc) throw conflict("다른 곳에서 주간 계획이 바뀌었습니다. 새로고침한 뒤 다시 시도하세요.");
+
+  // 기간을 옮기면 연결된 할 일도 같은 간격만큼 옮겨 항상 기간 안에 둔다 (PRD 4.5).
+  if (startDate !== current.startDate) await moveAllTodos(current, doc);
   return (await withProgress([doc]))[0];
 }
 
-export async function deleteWeek(id: string): Promise<void> {
+/**
+ * from 주의 모든 할 일(완료 포함)을 to 주로 옮긴다. 날짜는 주 시작일로부터의 간격을 유지하고,
+ * 새 날짜 보드의 각 컬럼 맨 아래로 보낸다 (계획 B10). 상태와 이월 기록은 그대로 둔다.
+ */
+async function moveAllTodos(from: WeeklyPlanDoc, to: WeeklyPlanDoc): Promise<void> {
+  const { todos } = await collections();
+  const linked = await todos.find({ weeklyPlanId: from._id }).sort({ date: 1, order: 1, createdAt: 1 }).toArray();
+  if (linked.length === 0) return;
+  const now = new Date();
+  await todos.bulkWrite(
+    linked.map((t, i) => ({
+      updateOne: {
+        filter: { _id: t._id, weeklyPlanId: from._id },
+        update: {
+          $set: {
+            weeklyPlanId: to._id,
+            date: carryOverDate(t.date, from.startDate, to.startDate),
+            order: now.getTime() + i,
+            updatedAt: now,
+          },
+        },
+      },
+    })),
+    { ordered: false },
+  );
+}
+
+/**
+ * 주간 계획 삭제. 연결된 할 일이 있으면 moveTo 주로 모두 옮긴 뒤 지우고,
+ * moveTo가 없으면 409로 막는다 (PRD 4.5: 삭제 차단 또는 재연결).
+ */
+export async function deleteWeek(id: string, moveTo?: string): Promise<void> {
   const _id = parseId(id);
   const { weeks, todos } = await collections();
   const current = _id && (await weeks.findOne({ _id }));
   if (!current) throw notFound(WHAT);
+
+  if (moveTo !== undefined) {
+    const targetId = new ObjectId(moveTo);
+    if (targetId.equals(current._id)) throw unprocessable("삭제할 주간 계획으로는 할 일을 옮길 수 없습니다.");
+    const target = await weeks.findOne({ _id: targetId });
+    if (!target) throw unprocessable("할 일을 옮길 주간 계획이 없습니다.");
+    await moveAllTodos(current, target);
+  }
 
   if (await todos.countDocuments({ weeklyPlanId: current._id }, { limit: 1 })) {
     throw conflict("연결된 할 일이 있어 삭제할 수 없습니다.");

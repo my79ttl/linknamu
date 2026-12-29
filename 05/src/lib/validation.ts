@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidDateString, isWithin, weekEndDate, yearOf } from "@/lib/domain/dates";
+import { isValidDateString, isWithin, yearOf } from "@/lib/domain/dates";
 import { STATUSES } from "@/lib/types";
 
 // ---------- 기본 필드 ----------
@@ -55,6 +55,9 @@ export const todoMoveSchema = z.object({
     .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, "orderedIds에 중복된 id가 있습니다."),
 });
 
+/** DELETE /api/weeks/[id]?moveTo= : 지우기 전에 할 일을 옮길 주 */
+export const weekDeleteSchema = z.object({ moveTo: objectId.optional() });
+
 export const carryOverSchema = z.object({ targetWeekId: objectId });
 
 /** 이월 실행 취소: 이월 응답의 items를 그대로 돌려보낸다 (계획 B14) */
@@ -91,10 +94,4 @@ export function checkWeekInGoalYear(startDate: string, goalYear: number): string
   return yearOf(startDate) === goalYear
     ? null
     : `주간 계획 시작일은 ${goalYear}년 안이어야 합니다.`;
-}
-
-/** 주간 계획 기간을 newStartDate부터 7일로 바꿨을 때 범위를 벗어나는 할 일들. */
-export function findTodosOutsideWeek<T extends { date: string }>(todos: T[], newStartDate: string): T[] {
-  const end = weekEndDate(newStartDate);
-  return todos.filter((t) => !isWithin(t.date, newStartDate, end));
 }

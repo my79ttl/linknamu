@@ -32,7 +32,7 @@ async function WeeksContent() {
         {weeks.length === 0 ? (
           goals.length > 0 && <p className="empty">아직 주간 계획이 없습니다.</p>
         ) : (
-          weeks.map((w) => <WeekItem key={w.id} week={w} goals={goals} />)
+          weeks.map((w) => <WeekItem key={w.id} week={w} goals={goals} weeks={weeks} />)
         )}
       </section>
     </>
